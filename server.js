@@ -16,7 +16,9 @@ const BASE = process.env.API_BASE || 'https://v3.football.api-sports.io';
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 const LIVE_TTL = Number(process.env.LIVE_REFRESH_SECONDS || 120) * 1000;
-if (!KEY) { console.error('Add API_FOOTBALL_KEY to the .env file.'); process.exit(1); }
+if (!KEY) {
+  console.warn('API_FOOTBALL_KEY is not configured.');
+}
 
 const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'INT', 'LIVE'];
 const DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'];
@@ -224,7 +226,7 @@ function send(res, code, body, type = 'application/json') {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
-http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'index.html')), 'text/html');
   if (url.pathname === '/api/matches') {
@@ -239,4 +241,13 @@ http.createServer(async (req, res) => {
   const m = url.pathname.match(/^\/api\/match\/(\d{1,10})$/);
   if (m) return send(res, 200, await load(`/fixtures?id=${m[1]}`, toDetail)); // events + lineups in one request
   send(res, 404, { error: 'Not found' });
-}).listen(PORT, HOST, () => console.log(`GoalKick running on http://localhost:${PORT}`));
+}
+
+module.exports = handler;
+
+// Start the normal server when running locally
+if (require.main === module) {
+  http.createServer(handler).listen(PORT, HOST, () => {
+    console.log(`GoalKick running at http://${HOST}:${PORT}`);
+  });
+}
