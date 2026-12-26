@@ -1,8 +1,9 @@
 {
-  "version": 2,
-  "functions": {
-    "api/[...path].js": {
-      "runtime": "@vercel/node"
+  "schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
     }
-  }
+  ]
 }
