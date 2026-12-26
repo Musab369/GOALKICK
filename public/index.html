@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A120E">
+<title>GoalKick</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}
+body{margin:0;background:#0A120E;color:#F2F6F3;font-family:Inter,system-ui,sans-serif}
+#app{max-width:440px;margin:0 auto;padding:0 16px 100px}
+h1,h2,.num{font-family:'Barlow Condensed',Inter,sans-serif}
+h1{font-size:36px;margin:0;flex:1}h2{font-size:24px;margin:20px 0 8px}
+header{display:flex;align-items:center;gap:8px;padding:20px 0 12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:#15221B;border-radius:16px;min-height:44px}
+.round{min-width:44px;border-radius:22px;padding:0 14px;font-size:13px}
+.on{background:#C6F24E!important;color:#0A120E!important}
+input{width:100%;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A5045;background:#15221B;margin-bottom:12px}
+.dates{display:flex;gap:8px;margin-bottom:12px}
+.dates button{flex:1;height:56px;font-size:11px}.dates b{display:block;font-size:18px}
+.card{background:#15221B;border:1px solid #27382F;border-radius:24px;padding:16px;width:100%;display:block;text-align:left}
+.meta{text-align:center;font-size:12px;color:#9DB0A5}
+.live{color:#FF8A6B;font-weight:700}
+.versus{display:flex;align-items:center;gap:8px;padding-top:12px}
+.team{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600}
+.team img{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 6px}
+.score{font-size:46px;white-space:nowrap}
+.scorers{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #27382F;margin-top:12px;padding-top:10px;font-size:12px;line-height:1.8;color:#C3D1C9}
+.row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;margin-bottom:8px;text-align:left;font-size:13px}
+.row img{width:24px;height:24px;object-fit:contain;flex-shrink:0}
+.row .grow{flex:1;min-width:0}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0}
+.event{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #1E2C24;font-size:13px}
+.event .num{width:44px;color:#C6F24E;font-size:20px}
+.note{border:1px dashed #3A5045;border-radius:20px;padding:24px;text-align:center;font-size:13px;color:#C3D1C9}
+.warn{background:#3A2D10;color:#FFD97A;border-radius:14px;padding:12px 14px;font-size:13px;margin-bottom:12px}
+.pitch{position:relative;height:640px;border-radius:20px;background:#17603A;overflow:hidden}
+.pitch i{position:absolute;border:2px solid #5E9A78}
+.player{position:absolute;width:68px;margin:-22px 0 0 -34px;text-align:center;font-size:11px;font-weight:600}
+.player b{display:flex;width:30px;height:30px;margin:0 auto 2px;border-radius:50%;border:2px solid #F2F6F3;align-items:center;justify-content:center;font-size:12px}
+.player span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0A120E;border-radius:6px;padding:0 4px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:calc(100% - 32px);max-width:408px;display:flex;gap:4px;padding:6px;border-radius:32px;background:#15221B;border:1px solid #27382F}
+nav button{flex:1;border-radius:24px;font-size:13px;font-weight:600}
+.icon{width:44px;min-height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.search{position:relative;margin-bottom:12px}
+.search svg{position:absolute;left:16px;top:13px;color:#9DB0A5;pointer-events:none}
+.search input{padding-left:44px;margin:0}
+.search input::placeholder{color:#9DB0A5}
+.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin svg{animation:none}.spin{opacity:.5}}
+.row img.crest,img.crest{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.code{display:inline-block;width:32px;margin-right:6px;padding:3px 0;border-radius:8px;background:#24362C;color:#C6F24E;font-size:10px;text-align:center;vertical-align:middle}
+h2 img{width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:10px;background:#F2F6F3;border-radius:8px;padding:2px}
+.row img.league{background:#F2F6F3;border-radius:6px;padding:2px;width:32px;height:32px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+const TOP = [2, 3, 39, 140, 135, 78, 61, 323]; // Champions League, Europa, big five, Indian Super League
+const LALIGA = 140;
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+const apiTz = tz === 'Asia/Calcutta' ? 'Asia/Kolkata' : tz;
+const iso = d => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+
+const s = { screen: 'scores', date: iso(new Date()), league: null, q: '', busy: false, more: {}, centre: 'timeline', updated: null, result: null, all: false, id: null, keyOnly: false, list: null, detail: null, top: null, liga: null, tab: 'matches' };
+let seq = 0;
+
+async function get(url) {
+  try { return await (await fetch(url)).json(); }
+  catch { return { data: null, error: 'Cannot reach the GoalKick server.' }; }
+}
+async function refresh() {
+  const n = ++seq;
+  if (s.screen === 'scores' && s.league === LALIGA) {
+    get('/api/laliga').then(liga => { s.liga = liga; if (s.screen === 'scores') render(); });
+  }
+  if (s.result && s.screen !== 'scores') return render();
+  if (s.screen === 'scores' || !s.id) {
+    const list = await get(`/api/matches?date=${s.date}&tz=${encodeURIComponent(apiTz)}`);
+    if (n !== seq) return;
+    s.list = list;
+    schedule();
+    if (!s.id && list.data) s.id = featured(list.data)?.id || null;
+    // Goal scorers for the featured card (one extra cached request).
+    if (s.screen === 'scores' && list.data) {
+      const inLeague = list.data.filter(m => m.league.id === s.league);
+      const f = featured(inLeague.length ? inLeague : list.data);
+      if (f && (f.status === 'live' || f.status === 'finished')) {
+        const top = await get('/api/match/' + f.id);
+        if (n !== seq) return;
+        s.top = top.data;
+      }
+    }
+  }
+  if (s.screen !== 'scores' && s.id) {
+    const detail = await get('/api/match/' + s.id);
+    if (n !== seq) return;
+    s.detail = detail;
+  }
+  render();
+}
+
+const leagueName = l => l.country && l.country !== 'World' ? `${l.name} (${l.country})` : l.name;
+const rank = m => { const i = TOP.indexOf(m.league.id); return i < 0 ? 99 : i; };
+const order = { live: 0, scheduled: 1, finished: 2, other: 3 };
+function ligaBody() {
+  const r = s.liga;
+  if (!r) return note('Loading La Liga…', '');
+  if (!r.data) return note("Couldn't load La Liga", r.error, true);
+  const warn = problem(r) + (r.data.warning ? `<div class="warn">${esc(r.data.warning)}</div>` : '');
+  const chip = t => t.logo ? `<img class="crest" src="${esc(t.logo)}" alt="" data-code="${esc(t.code)}">` : codeChip(t.code);
+
+  if (s.tab === 'table') {
+    if (!r.data.standings.length) return warn + note('No standings yet', '');
+    return warn + `<div class="card" style="padding:12px 8px"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:center">
+      <tr style="color:#9DB0A5"><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>
+      ${[...r.data.standings].sort((a, b) => a.rank - b.rank).map(t => `<tr style="height:40px;border-top:1px solid #27382F"><td>${esc(t.rank)}</td><td style="text-align:left">${chip(t)}${esc(t.name)}</td><td>${esc(t.p)}</td><td>${esc(t.w)}</td><td>${esc(t.d)}</td><td>${esc(t.l)}</td><td>${esc(t.gd)}</td><td><b>${esc(t.pts)}</b></td></tr>`).join('')}</table></div>`;
+  }
+  const done = s.tab === 'results';
+  const when = g => g.start || g.date;
+  const list = r.data.matches.filter(g => done ? g.status === 'final' : g.status !== 'final')
+    .sort((a, b) => String(when(a)).localeCompare(String(when(b))));
+  if (done) list.reverse();
+  if (!list.length) return warn + note(done ? 'No results yet' : 'No upcoming fixtures', '');
+  const day = g => new Date(g.date + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const clock = g => { const d = new Date(g.start); return g.start && !isNaN(d) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''; };
+  const label = g => g.status === 'final' ? 'Full time' : g.status === 'scheduled' ? clock(g) : g.status === 'in_progress' ? '<span class="live">In progress</span>' : esc(g.status);
+  return warn + list.map(g => `<button class="row" ${done ? `data-result="${esc(g.id)}"` : 'disabled style="color:inherit;cursor:default"'}>
+    <span class="grow">${[g.home, g.away].map(t => `<span class="line">${chip(t)}<span class="grow">${esc(t.name)}</span><b>${esc(typeof t.score === 'number' ? t.score : '')}</b></span>`).join('')}</span>
+    <span class="meta">${day(g)}<br>${label(g)}</span></button>`).join('');
+}
+const svg = d => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SEARCH_ICON = svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>');
+const REFRESH_ICON = svg('<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/>');
+const LALIGA_LOGO = 'https://media.api-sports.io/football/leagues/140.png';
+const codeChip = code => `<b class="code">${esc(code)}</b>`;
+// If a logo cannot load, show the club's short code instead.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.dataset?.code !== undefined) img.outerHTML = codeChip(img.dataset.code);
+}, true);
+const sortMatches = list => [...list].sort((a, b) => order[a.status] - order[b.status] || rank(a) - rank(b) || a.kickoff.localeCompare(b.kickoff));
+function featured(list) {
+  return [...list].sort((a, b) => (b.status === 'live') - (a.status === 'live') || rank(a) - rank(b) || order[a.status] - order[b.status] || a.kickoff.localeCompare(b.kickoff))[0];
+}
+const time = m => new Date(m.kickoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const clockText = m => `${esc(m.minute)}${m.extra ? '+' + esc(m.extra) : ''}'`;
+const OTHER = { PST: 'Postponed', CANC: 'Cancelled', ABD: 'Abandoned', SUSP: 'Suspended', TBD: 'Time TBD' };
+function phase(m) {
+  if (m.status === 'live') return m.short === 'HT' ? 'HT' : m.short === 'BT' ? 'Break' : m.short === 'P' ? 'Penalties' : m.short === 'INT' ? 'Interrupted' : 'LIVE ' + clockText(m);
+  if (m.status === 'finished') return m.short === 'AET' ? 'AET' : m.short === 'PEN' ? `FT · pens ${esc(m.pens?.home)}–${esc(m.pens?.away)}` : 'FT';
+  return OTHER[m.short] || (m.status === 'scheduled' ? 'Kick-off' : esc(m.short));
+}
+const status = m => m.status === 'live' ? `<span class="live">● ${phase(m)}</span>`
+  : m.short === 'NS' || m.status === 'finished' ? `${phase(m)} · ${time(m)}` : phase(m);
+const score = m => m.home.score != null ? `${esc(m.home.score)} – ${esc(m.away.score)}` : m.status === 'scheduled' ? time(m) : '–';
+const logo = url => url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '';
+const note = (title, text, retry) => `<div class="note"><b>${esc(title)}</b><p>${esc(text)}</p>${retry ? '<button class="round on" data-act="retry">Retry</button>' : ''}</div>`;
+const problem = r => r.stale ? `<div class="warn">Updates delayed. Showing data from ${new Date(r.updated).toLocaleTimeString()}.<br>${esc(r.error)}</div>` : '';
+
+function card(m, extra = '') {
+  const t = x => `<div class="team">${logo(x.logo)}${esc(x.name)}</div>`;
+  return `<div class="meta">${esc(leagueName(m.league))} · ${status(m)}</div>
+    <div class="versus">${t(m.home)}<div class="num score">${score(m)}</div>${t(m.away)}</div>${extra}`;
+}
+function scorers(d) {
+  const goals = d.events.filter(e => e.type === 'Goal' && e.detail !== 'Missed Penalty' && e.comments !== 'Penalty Shootout');
+  if (!goals.length) return '';
+  const side = id => goals.filter(e => e.teamId === id).map(e => `${esc(e.player)} ${esc(e.minute)}'${e.detail === 'Own Goal' ? ' (OG)' : ''}`).join('<br>');
+  return `<div class="scorers"><div>${side(d.match.home.id)}</div><div style="text-align:right">${side(d.match.away.id)}</div></div>`;
+}
+
+const matchRow = (m, showLeague) => `<button class="row" data-match="${m.id}">
+  <span class="grow">${showLeague ? `<span style="display:block;color:#9DB0A5;font-size:11px">${esc(leagueName(m.league))}</span>` : ''}${[m.home, m.away].map(t => `<span class="line">${logo(t.logo)}<span class="grow">${esc(t.name)}</span><b>${esc(t.score ?? '')}</b></span>`).join('')}</span>
+  <span class="meta" style="max-width:88px">${status(m)}</span></button>`;
+function sections(list, showLeague, limit) {
+  return [['live', 'Live'], ['scheduled', 'Upcoming'], ['finished', 'Finished'], ['other', 'Postponed or cancelled']].map(([key, title]) => {
+    const group = list.filter(m => m.status === key)
+      .sort((a, b) => rank(a) - rank(b) || (key === 'finished' ? b.kickoff.localeCompare(a.kickoff) : a.kickoff.localeCompare(b.kickoff)));
+    if (!group.length) return '';
+    const shown = limit && !s.more[key] ? group.slice(0, limit) : group;
+    return `<h2>${title} · ${group.length}</h2>${shown.map(m => matchRow(m, showLeague)).join('')}
+      ${shown.length < group.length ? `<button class="row" data-more="${key}">Show all ${group.length}</button>` : ''}`;
+  }).join('');
+}
+const featuredCard = f => `<button class="card" data-match="${f.id}">${card(f, s.top && s.top.match.id === f.id ? scorers(s.top) : '')}</button>`;
+
+// Same layout as any other league, plus standings, fixtures and results.
+function ligaView() {
+  const r = s.list;
+  const today = (r?.data || []).filter(m => m.league.id === LALIGA);
+  const tabs = `<div class="dates">${[['matches', 'Matches'], ['table', 'Standings'], ['fixtures', 'Fixtures'], ['results', 'Results']].map(([k, v]) => `<button class="${s.tab === k ? 'on' : ''}" data-tab="${k}" style="height:44px;font-size:12px">${v}</button>`).join('')}</div>`;
+  const matches = !r ? note('Loading matches…', '')
+    : !r.data ? note("Couldn't load matches", r.error, true)
+    : today.length ? problem(r) + sections(today)
+    : problem(r) + note('No La Liga matches on this date', 'See Fixtures for upcoming games.');
+  return `${today.length ? featuredCard(featured(today)) : ''}
+    <h2><img src="${LALIGA_LOGO}" alt="" onerror="this.remove()">La Liga</h2><button class="round" data-act="back" style="margin-bottom:8px">‹ All leagues</button>
+    ${tabs}${s.tab === 'matches' ? matches : ligaBody()}`;
+}
+
+function scoresBody() {
+  if (s.league === LALIGA) return ligaView();
+  const r = s.list;
+  if (!r) return note('Loading matches…', '');
+  const q = s.q.toLowerCase();
+  const found = (r.data || []).filter(m => !q || [m.home.name, m.away.name, m.league.name, m.league.country || ''].some(x => x.toLowerCase().includes(q)));
+
+  const leagues = new Map();
+  for (const m of found) {
+    if (!leagues.has(m.league.id)) leagues.set(m.league.id, { ...m.league, count: 0, rank: rank(m) });
+    leagues.get(m.league.id).count++;
+  }
+  // La Liga is always listed, because its table and fixtures exist on any day.
+  if (!leagues.has(LALIGA) && (!q || 'la liga spain'.includes(q))) {
+    leagues.set(LALIGA, { id: LALIGA, name: 'La Liga', country: 'Spain', logo: '', count: 0, rank: TOP.indexOf(LALIGA) });
+  }
+  const sorted = [...leagues.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  const chosen = leagues.has(s.league) ? s.league : null;
+  const shown = chosen ? found.filter(m => m.league.id === chosen) : found;
+  const top = !r.data ? note("Couldn't load matches", r.error, true)
+    : shown.length ? problem(r) + featuredCard(featured(shown))
+    : problem(r) + note('No matches', q ? 'Nothing matches your search.' : 'No matches on this date.');
+  const leagueRow = l => `<button class="row" data-league="${l.id}">${l.id === LALIGA ? `<img class="league" src="${LALIGA_LOGO}" alt="" onerror="this.remove()">` : logo(l.logo)}<span class="grow"><b>${esc(l.name)}</b><br><span style="color:#9DB0A5">${esc(l.country)}${l.id === LALIGA ? ' · standings and fixtures' : ''}</span></span><span>${l.count || ''} ›</span></button>`;
+  const rows = chosen ? sections(shown)
+    : (s.all || q ? sorted : sorted.slice(0, 8)).map(leagueRow).join('')
+      + (!s.all && !q && sorted.length > 8 ? `<button class="row" data-act="all">Show all ${sorted.length} leagues</button>` : '');
+
+  return top + `<h2>${chosen ? esc(leagueName(leagues.get(chosen))) : 'Leagues'}</h2>
+    ${chosen ? '<button class="round" data-act="back" style="margin-bottom:8px">‹ All leagues</button>' : ''}${rows}${chosen ? '' : sections(found, true, 5)}`;
+}
+
+function timeline(d) {
+  const events = d.events.filter(e => !s.keyOnly || e.type === 'Goal' || e.type === 'Card').reverse();
+  const text = e => e.type === 'subst' ? `${esc(e.player)} / ${esc(e.assist)}` : esc(e.player) + (e.assist ? ` (assist: ${esc(e.assist)})` : '');
+  return `<div style="display:flex;align-items:center;justify-content:space-between"><h2>Match timeline</h2>
+    <button class="round ${s.keyOnly ? 'on' : ''}" data-act="key" aria-pressed="${s.keyOnly}">Key events</button></div>
+    ${events.length ? events.map(e => `<div class="event"><div class="num">${esc(e.minute)}${e.extra ? '+' + esc(e.extra) : ''}'</div>
+      <div><b>${esc(e.type === 'subst' ? 'Substitution' : e.detail)}</b> · ${esc(e.team)}<br>${text(e)}</div></div>`).join('')
+      : note('No events yet', 'Goals, cards and substitutions will appear here.')}`;
+}
+
+function pitch(d) {
+  if (d.lineups.length < 2) return note('Lineups not available yet', 'They usually appear shortly before kick-off. Some leagues have none.');
+  const sides = [d.match.away, d.match.home].map(t => d.lineups.find(l => l.teamId === t.id));
+  if (sides.some(x => !x)) return note('Lineups not available yet', '');
+  const dots = sides.map((l, i) => {
+    const home = i === 1;
+    // "grid" is "row:column", with row 1 = goalkeeper.
+    if (l.players.some(p => !p.grid)) return '';
+    const rows = l.players.map(p => p.grid.split(':').map(Number));
+    const depthMax = Math.max(...rows.map(g => g[0]));
+    return l.players.map((p, k) => {
+      const [row, col] = rows[k];
+      const count = rows.filter(g => g[0] === row).length;
+      const depth = 6 + (row - 1) * (38 / Math.max(depthMax - 1, 1));
+      const x = (col - 0.5) / count * 100;
+      return `<div class="player" style="left:${home ? x : 100 - x}%;top:${home ? 100 - depth : depth}%">
+        <b style="background:${home ? '#F4F1E8;color:#14213D' : '#8E1F4F'}">${esc(p.number)}</b><span>${esc(p.name)}</span></div>`;
+    }).join('');
+  }).join('');
+  const lists = dots ? '' : sides.map(l => `<h2>${esc(l.team)}</h2>${l.players.map(p => `<div class="event">${esc(p.number)} · ${esc(p.name)}</div>`).join('')}`).join('');
+  const label = `<div class="line meta">${sides.map(l => `<span>${esc(l.team)} · ${esc(l.formation)}</span>`).join('')}</div>`;
+  return label + (dots ? `<div class="pitch">
+    <i style="inset:10px"></i><i style="left:10px;right:10px;top:50%;height:0"></i>
+    <i style="left:50%;top:50%;width:96px;height:96px;margin:-48px;border-radius:50%"></i>
+    <i style="left:22%;right:22%;top:10px;height:13%"></i><i style="left:22%;right:22%;bottom:10px;height:13%"></i>${dots}</div>` : lists);
+}
+
+async function openResult(id) {
+  const n = ++seq;
+  const game = s.liga.data.matches.find(g => String(g.id) === id);
+  s.result = { game, loading: true }; s.id = null; s.detail = null; s.screen = 'match';
+  render(); scrollTo(0, 0);
+  const reply = await get('/api/laliga/game/' + encodeURIComponent(id));
+  if (n !== seq) return;
+  if (reply.data?.fixtureId) { s.id = reply.data.fixtureId; s.result = null; return refresh(); }
+  s.result = { game, reason: reply.data?.reason || reply.error };
+  render();
+}
+function resultBody() {
+  const { game: g, loading, reason } = s.result;
+  if (s.screen === 'lineups') return note('No lineups for this result', 'Lineups are only available for matches found in API-Football.');
+  const t = x => `<div class="team">${logo(x.logo)}${esc(x.name)}</div>`;
+  const half = typeof g.periods?.home?.[0] === 'number' ? `Half time ${esc(g.periods.home[0])} – ${esc(g.periods.away?.[0])}` : '';
+  const info = [half, g.round ? 'Round ' + esc(g.round) : '', esc(g.venue || '')].filter(Boolean).join('<br>');
+  return `<div class="card"><div class="meta">La Liga · Full time · ${esc(g.date)}</div>
+    <div class="versus">${t(g.home)}<div class="num score">${esc(g.home.score)} – ${esc(g.away.score)}</div>${t(g.away)}</div>
+    <div class="meta" style="line-height:1.8;padding-top:10px">${info}</div></div>
+    <div style="height:12px"></div>${loading ? note('Looking for goal scorers…', '') : note('Goal scorers not available', reason || 'They are only shown for matches from yesterday to tomorrow.')}`;
+}
+function subs(d) {
+  return d.lineups.filter(l => l.subs.length).map(l => `<h2>${esc(l.team)} substitutes</h2>${l.subs.map(p => `<div class="event">${esc(p.number)} · ${esc(p.name)}</div>`).join('')}`).join('');
+}
+function stats(d) {
+  const side = id => d.stats.find(x => x.teamId === id)?.items || [];
+  const home = side(d.match.home.id), away = side(d.match.away.id);
+  if (!home.length && !away.length) return note('Statistics not available', 'They appear once a match is under way. Some leagues have none.');
+  const types = [...new Set([...home, ...away].map(x => x.type))];
+  const value = (items, type) => esc(items.find(x => x.type === type)?.value ?? '–');
+  return `<div class="line meta" style="padding:8px 0"><span>${esc(d.match.home.name)}</span><span>${esc(d.match.away.name)}</span></div>
+    ${types.map(t => `<div class="event" style="justify-content:space-between"><b>${value(home, t)}</b><span>${esc(t.replace(/_/g, ' '))}</span><b>${value(away, t)}</b></div>`).join('')}`;
+}
+function centre(d) {
+  const tabs = `<div class="dates" style="margin-top:12px">${[['timeline', 'Commentary'], ['lineups', 'Lineups'], ['stats', 'Stats']].map(([k, v]) => `<button class="${s.centre === k ? 'on' : ''}" data-centre="${k}" style="height:44px;font-size:12px">${v}</button>`).join('')}</div>`;
+  return tabs + (s.centre === 'stats' ? stats(d) : s.centre === 'lineups' ? pitch(d) + subs(d) : timeline(d));
+}
+function detailBody() {
+  if (s.result) return resultBody();
+  if (!s.id) return s.list && !s.list.data ? note("Couldn't load matches", s.list.error, true) : note(s.list ? 'No match selected' : 'Loading…', 'Pick a match on the Scores screen.');
+  const r = s.detail;
+  if (!r) return note('Loading match…', '');
+  if (!r.data) return note("Couldn't load this match", r.error || 'No data for this match.', true);
+  const d = r.data;
+  const venue = d.match.venue ? `<div class="meta" style="padding-top:8px">${esc(d.match.venue)}</div>` : '';
+  return problem(r) + `<div class="card">${card(d.match, scorers(d) + venue)}</div>` + (s.screen === 'match' ? centre(d) : `<div style="height:12px"></div>${pitch(d)}${subs(d)}`);
+}
+
+function days() {
+  return [-1, 0, 1].map(n => {
+    const d = new Date(Date.now() + n * 864e5);
+    const id = iso(d);
+    const label = ['Yesterday', 'Today', 'Tomorrow'][n + 1];
+    return `<button class="${id === s.date ? 'on' : ''}" data-date="${id}">${label}<b class="num">${+id.slice(8)}</b></button>`;
+  }).join('');
+}
+
+function updatedLine() {
+  const at = (s.screen === 'scores' ? s.list : s.detail)?.updated;
+  return at ? `<div class="meta" style="text-align:right;margin:-6px 0 8px">Data from ${new Date(at).toLocaleTimeString()}</div>` : '';
+}
+function render() {
+  const title = { scores: 'Scores', match: 'Match Centre', lineups: 'Lineups' }[s.screen];
+  const typing = document.activeElement?.id === 'q';
+  $('app').innerHTML = `<header><h1>${title}</h1>
+      <button class="icon ${s.busy ? 'spin' : ''}" data-act="retry" aria-label="Refresh">${REFRESH_ICON}</button></header>${updatedLine()}
+    ${s.screen === 'scores' ? `${s.league === LALIGA ? '' : `<div class="search">${SEARCH_ICON}<input id="q" type="search" aria-label="Search team or league" placeholder="Search team or league" value="${esc(s.q)}"></div>`}
+      <div class="dates">${days()}</div><div id="body">${scoresBody()}</div>` : detailBody()}`;
+  $('nav').innerHTML = [['match', 'Dashboard'], ['scores', 'Scores'], ['lineups', 'Lineups']]
+    .map(([k, v]) => `<button class="${s.screen === k ? 'on' : ''}" data-screen="${k}">${v}</button>`).join('');
+  if (typing) { const i = $('q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.screen) { s.screen = d.screen; render(); refresh(); scrollTo(0, 0); }
+  else if (d.result) openResult(d.result);
+  else if (d.match) { s.result = null; s.id = +d.match; s.detail = null; s.screen = 'match'; render(); refresh(); scrollTo(0, 0); }
+  else if (d.league) { s.more = {}; s.league = +d.league; s.q = ''; s.tab = 'matches'; render(); refresh(); }
+  else if (d.centre) { s.centre = d.centre; render(); }
+  else if (d.more) { s.more[d.more] = true; render(); }
+  else if (d.tab) { s.tab = d.tab; render(); }
+  else if (d.date) { s.more = {}; s.result = null; s.date = d.date; s.list = null; s.league = null; s.id = null; s.detail = null; render(); refresh(); }
+  else if (d.act === 'back') { s.league = null; render(); }
+  else if (d.act === 'all') { s.all = true; render(); }
+  else if (d.act === 'key') { s.keyOnly = !s.keyOnly; render(); }
+  else if (d.act === 'retry' && !s.busy) {
+    s.busy = true; render();
+    // Spin for at least 0.6s so the tap is visibly acknowledged.
+    Promise.all([refresh(), new Promise(done => setTimeout(done, 600))]).finally(() => { s.busy = false; render(); });
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { s.q = e.target.value; $('body').innerHTML = scoresBody(); }
+});
+// Check often while something is live, less often otherwise. The server cache
+// decides when a real API request is made.
+let timer;
+const anyLive = () => s.screen === 'scores' ? !!s.list?.data?.some(m => m.status === 'live') : s.detail?.data?.match.status === 'live';
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => { if (!document.hidden) await refresh(); schedule(); }, anyLive() ? 30000 : 120000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().then(schedule); });
+
+render();
+refresh().then(schedule);
+</script>
+</body>
+</html>
