@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#001747">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GoalKick | Your leagues</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Roboto+Condensed:wght@700&family=Sora:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="home">
+  <div class="stadium" aria-hidden="true"><i class="pitch"></i></div>
+  <aside class="side" id="side" aria-label="Menu">
+    <div class="side-head">
+      <a class="brand" href="index.html">Goal<span>Kick</span></a>
+      <button type="button" class="side-close" id="side-close" aria-label="Close menu">&#10005;</button>
+    </div>
+    <p class="side-title">Your leagues</p>
+    <nav id="side-leagues"></nav>
+    <button type="button" class="install" id="install" hidden>Install app</button>
+    <a class="side-link" href="index.html">Change leagues</a>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <header class="topbar">
+    <button type="button" class="menu" id="menu" aria-label="Open menu" aria-controls="side" aria-expanded="false"><i></i><i></i><i></i></button><a class="brand" href="index.html">Goal<span>Kick</span></a></header>
+  <button type="button" class="refresh" id="refresh" aria-label="Refresh scores" title="Refresh">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <main>
+    <section class="home-hero">
+      <h1>Your leagues</h1>
+      <p>Live scores, fixtures, results and tables.</p>
+      <div id="tabs" class="chips league-tabs" role="group" aria-label="Choose a league"></div>
+      <a href="index.html" class="change">Change leagues</a>
+    </section>
+    <div class="search">
+      <label class="sr-only" for="filter">Search a team in upcoming matches and results</label>
+      <input id="filter" type="search" placeholder="Search a team" autocomplete="off">
+    </div>
+    <ul id="warnings" class="warnings"></ul>
+    <div id="content" aria-live="polite"><p class="empty">Loading…</p></div>
+  </main>
+  <script src="leagues.js"></script>
+  <script src="features.js"></script>
+  <script src="live.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

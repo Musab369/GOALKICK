@@ -1,2 +1,7 @@
 .env
-logos.json
+.env.*
+!.env.example
+.data/
+samples/
+node_modules/
+.vercel/

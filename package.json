@@ -2,6 +2,10 @@
   "name": "goalkick",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "node backend/server.js",
+    "test": "node --test",
+    "check:apis": "node scripts/check-apis.js"
+  }
 }
